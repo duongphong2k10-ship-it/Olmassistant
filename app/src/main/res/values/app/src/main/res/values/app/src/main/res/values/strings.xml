@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">OLM AI Assistant</string>
+    <string name="toggle_ai">Bật nhận diện AI</string>
+    <string name="status_off">Đang tắt</string>
+    <string name="status_on">Đang theo dõi màn hình</string>
+    <string name="capture_manual">Chụp &amp; giải ngay</string>
+    <string name="settings">Cài đặt API</string>
+    <string name="history">Lịch sử</string>
+    <string name="overlay_title">Đáp án</string>
+    <string name="overlay_close">Đóng</string>
+    <string name="overlay_minimize">Thu nhỏ</string>
+    <string name="overlay_expand">Mở rộng</string>
+    <string name="permission_overlay_needed">Cần quyền vẽ đè lên ứng dụng khác</string>
+    <string name="permission_capture_needed">Cần quyền chụp màn hình</string>
+</resources>
