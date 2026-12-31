@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Nhà cung cấp AI"
+        android:textStyle="bold"
+        android:layout_marginBottom="8dp" />
+
+    <RadioGroup
+        android:id="@+id/providerGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp">
+
+        <RadioButton
+            android:id="@+id/rbGemini"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Google Gemini (mặc định)" />
+
+        <RadioButton
+            android:id="@+id/rbOpenAi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="OpenAI" />
+
+        <RadioButton
+            android:id="@+id/rbOpenRouter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="OpenRouter" />
+    </RadioGroup>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="API Key"
+        android:textStyle="bold"
+        android:layout_marginBottom="8dp" />
+
+    <EditText
+        android:id="@+id/etApiKey"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Dán API key vào đây"
+        android:inputType="textPassword" />
+</LinearLayout>
