@@ -1,13 +1,13 @@
 package com.olm.assistant
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
 import android.widget.RadioButton
@@ -17,6 +17,9 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import org.json.JSONArray
 
 class MainActivity : AppCompatActivity() {
 
@@ -30,10 +33,17 @@ class MainActivity : AppCompatActivity() {
     private var serviceRunning = false
 
     private val projectionRequestCode = 1001
+    private val notifRequestCode = 2002
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        val prefs = getSharedPreferences("olm_prefs", MODE_PRIVATE)
+        val savedTheme = prefs.getInt("theme", -1)
+        if (savedTheme != -1) {
+            AppCompatDelegate.setDefaultNightMode(savedTheme)
+        }
 
         toggleButton = findViewById(R.id.btnToggle)
         statusText = findViewById(R.id.tvStatus)
@@ -51,6 +61,49 @@ class MainActivity : AppCompatActivity() {
         updateStatus()
     }
 
+    private fun hasNotificationPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded(): Boolean {
+        if (hasNotificationPermission()) return true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                notifRequestCode
+            )
+        }
+        return false
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == notifRequestCode) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                // Người dùng đã cấp quyền thông báo, tiếp tục bật
+                toggleAssistant()
+            } else {
+                Toast.makeText(
+                    this,
+                    "Cần quyền thông báo để chạy nền. Hãy cấp trong Cài đặt ứng dụng.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
     private fun toggleAssistant() {
         if (serviceRunning) {
             val stopIntent = Intent(this, ScreenCaptureService::class.java).apply {
@@ -62,12 +115,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, R.string.permission_overlay_needed, Toast.LENGTH_LONG).show()
-            startActivity(Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:$packageName")
-            ))
+        // Bắt buộc phải có quyền thông báo trước khi bật
+        if (!requestNotificationPermissionIfNeeded()) {
             return
         }
 
@@ -84,25 +133,31 @@ class MainActivity : AppCompatActivity() {
                 putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode)
                 putExtra(ScreenCaptureService.EXTRA_DATA, data)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(intent)
-            } else {
-                startService(intent)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(intent)
+                } else {
+                    startService(intent)
+                }
+                serviceRunning = true
+                updateStatus()
+                Toast.makeText(this, "Đã bật. Kéo thanh thông báo để xem đáp án.", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(this, "Lỗi khởi động dịch vụ: ${e.message}", Toast.LENGTH_LONG).show()
             }
-            serviceRunning = true
-            updateStatus()
         }
     }
 
     private fun manualCapture() {
         if (!serviceRunning) {
-            Toast.makeText(this, "Hãy bật AI trước", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Hãy bật nhận diện AI trước", Toast.LENGTH_SHORT).show()
             return
         }
         val intent = Intent(this, ScreenCaptureService::class.java).apply {
             action = ScreenCaptureService.ACTION_CAPTURE_NOW
         }
         startService(intent)
+        Toast.makeText(this, "Đang chụp và giải...", Toast.LENGTH_SHORT).show()
     }
 
     private fun updateStatus() {
@@ -152,7 +207,7 @@ class MainActivity : AppCompatActivity() {
     private fun showHistoryDialog() {
         val prefs = getSharedPreferences("olm_history", MODE_PRIVATE)
         val raw = prefs.getString("items", "[]") ?: "[]"
-        val arr = org.json.JSONArray(raw)
+        val arr = JSONArray(raw)
         if (arr.length() == 0) {
             Toast.makeText(this, "Chưa có lịch sử", Toast.LENGTH_SHORT).show()
             return
